@@ -61,6 +61,23 @@ describe('BattlemapStore', () => {
     expect(store.current()?.view.zoom).toBe(10);
   });
 
+  it('turns a map for the DM and the players, keeping the same spot in view', () => {
+    const wide = { ...map('first'), map: { url: 'data:image/png;base64,AA==', width: 200, height: 100 } };
+    store.replace({ maps: [wide], currentId: 'first', players: [] });
+    store.playerAspect.set(1);
+    store.setView({ zoom: 4, cx: 150, cy: 25 });
+
+    store.rotate(1);
+    expect(store.current()?.rotation).toBe(90);
+    // The image point (150, 25) sits at (75, 150) once turned clockwise.
+    expect(store.current()?.view).toEqual({ zoom: 4, cx: 75, cy: 150 });
+
+    store.rotate(-1);
+    store.rotate(-1);
+    expect(store.current()?.rotation).toBe(270);
+    expect(store.current()?.rooms).toEqual([]);
+  });
+
   it('keeps saved players across maps', () => {
     store.replace({ maps: [map('first'), map('second')], currentId: 'first', players: [] });
     TestBed.inject(PlayerRosterService).add(' Fighter ');
@@ -88,6 +105,7 @@ function map(id: string): MapEntry {
     id,
     name: id,
     map: { url: 'data:image/png;base64,AA==', width: 100, height: 100 },
+    rotation: 0,
     rooms: [],
     view: { zoom: 1, cx: 50, cy: 50 },
     initiative: EMPTY_INITIATIVE,

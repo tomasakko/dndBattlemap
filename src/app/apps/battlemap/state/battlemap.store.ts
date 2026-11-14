@@ -13,6 +13,7 @@ import {
 } from '../domain/model';
 import * as rooms from '../domain/rooms';
 import { BATTLEMAP_SCHEMA } from '../domain/schema';
+import { displayImage, rotateBy, rotateView } from '../domain/rotation';
 import { clampView, fitView } from '../domain/viewport';
 
 /** View changes (e.g. dragging) are saved once they settle; serialising every map image is expensive. */
@@ -20,13 +21,16 @@ const SAVE_SOON_MS = 400;
 
 /**
  * The Battlemap app's data, and the only copy of it. Everything else (the DM screen, the initiative tracker,
- * the sidebar, search, the player view) reads from here, so nothing can go stale.
+ * the sidebar, search, the player view) reads from here, so nothing can go stale. Changes saved by another
+ * DM window are loaded straight away, so every window holds the same data.
  */
 @Service()
 export class BattlemapStore {
   private readonly persisted = PersistedState.browser(BATTLEMAP_SCHEMA, 'dnd-battlemap', 'dnd-battlemap');
   private readonly state = signal<BattlemapState>(EMPTY_BATTLEMAP);
   private restorePromise?: Promise<void>;
+  /** Counts this window's own changes, so a reload that finishes after one doesn't undo it. */
+  private localChanges = 0;
 
   readonly snapshot = this.state.asReadonly();
   readonly maps = computed(() => this.state().maps);
@@ -45,6 +49,7 @@ export class BattlemapStore {
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('pagehide', () => void this.persisted.flush());
+      this.persisted.onSavedElsewhere(() => void this.loadSavedElsewhere());
     }
   }
 
@@ -63,7 +68,15 @@ export class BattlemapStore {
   async addMap(file: File, name: string): Promise<void> {
     await this.ensureRestored();
     const map = await loadImageFile(file);
-    const entry: MapEntry = { id: newId(), name, map, rooms: [], view: fitView(map), initiative: EMPTY_INITIATIVE };
+    const entry: MapEntry = {
+      id: newId(),
+      name,
+      map,
+      rotation: 0,
+      rooms: [],
+      view: fitView(map),
+      initiative: EMPTY_INITIATIVE,
+    };
     this.commit({ ...this.state(), maps: [...this.maps(), entry], currentId: entry.id });
   }
 
@@ -107,7 +120,7 @@ export class BattlemapStore {
   setView(view: View, mapId = this.currentId()): void {
     const entry = this.maps().find((m) => m.id === mapId);
     if (entry) {
-      const clamped = clampView(entry.map, view, this.playerAspect());
+      const clamped = clampView(displayImage(entry.map, entry.rotation), view, this.playerAspect());
       this.updateMap(entry.id, (e) => ({ ...e, view: clamped }), { soon: true });
     }
   }
@@ -115,8 +128,26 @@ export class BattlemapStore {
   resetView(mapId = this.currentId()): void {
     const entry = this.maps().find((m) => m.id === mapId);
     if (entry) {
-      this.setView(fitView(entry.map), entry.id);
+      this.setView(fitView(displayImage(entry.map, entry.rotation)), entry.id);
     }
+  }
+
+  /**
+   * Turns a map (default: the open one) a quarter turn clockwise (1) or anticlockwise (-1), for the DM and
+   * the players. The players keep looking at the same spot, at the same zoom.
+   */
+  rotate(direction: 1 | -1, mapId = this.currentId()): void {
+    const entry = this.maps().find((m) => m.id === mapId);
+    if (!entry) {
+      return;
+    }
+    const rotation = rotateBy(entry.rotation, direction);
+    const view = clampView(
+      displayImage(entry.map, rotation),
+      rotateView(entry.map, entry.view, entry.rotation, rotation),
+      this.playerAspect(),
+    );
+    this.updateMap(entry.id, (e) => ({ ...e, rotation, view }));
   }
 
   addRoom(points: Point[]): void {
@@ -150,6 +181,7 @@ export class BattlemapStore {
   }
 
   private commit(next: BattlemapState, options: { soon?: boolean } = {}): void {
+    this.localChanges++;
     this.state.set(next);
     if (options.soon) {
       this.persisted.saveSoon(() => this.state(), SAVE_SOON_MS, (error) => this.saveResult(error));
@@ -167,6 +199,26 @@ export class BattlemapStore {
       this.persistenceError.set('Battlemap data could not be saved. It may be lost when you leave this page.');
     } else {
       this.persistenceError.set(null);
+    }
+  }
+
+  /**
+   * Another DM window saved: take its data. Skipped while this window still has a change to save, since
+   * that save comes later and the other window loads it in turn. Doesn't count as "replaced", so the
+   * DM's tools and view stay as they are.
+   */
+  private async loadSavedElsewhere(): Promise<void> {
+    if (!this.restored() || this.persisted.hasPendingSave) {
+      return;
+    }
+    const changes = this.localChanges;
+    try {
+      const saved = await this.persisted.load();
+      if (saved && changes === this.localChanges) {
+        this.state.set(saved);
+      }
+    } catch (error) {
+      console.error('Could not load battlemap data saved in another window', error);
     }
   }
 

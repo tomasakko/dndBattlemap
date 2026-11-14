@@ -7,7 +7,8 @@ const ZOOM_STEP = 1.25;
 
 /**
  * The DM's own zoom and pan of the board, independent from what the players see.
- * Owns the drag-to-pan gesture; the maths lives in `domain/viewport`.
+ * Owns the drag-to-pan gesture; the maths lives in `domain/viewport`. `map` is the map as it appears on the
+ * board, i.e. already turned (see `domain/rotation`).
  */
 export class BoardViewport {
   readonly view = signal<View>({ zoom: 1, cx: 0, cy: 0 });
@@ -55,7 +56,8 @@ export class BoardViewport {
     this.panning.set(false);
   }
 
-  private set(view: View): void {
+  /** Moves the DM's view, kept within the map and the zoom limits. */
+  set(view: View): void {
     const map = this.map();
     if (map) {
       this.view.set(clampView(map, view, mapRatio(map), DM_MAX_ZOOM));

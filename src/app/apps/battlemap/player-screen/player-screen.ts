@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CreatureService } from '../../../shared/creatures/creature.service';
 import { pointsAttr } from '../domain/rooms';
+import { displayImage, rotationTransform } from '../domain/rotation';
 import { viewBoxFor, viewRect } from '../domain/viewport';
 import { BattlemapMirror } from '../sync/battlemap.mirror';
 import { PlayerInitiativeBar } from './player-initiative-bar/player-initiative-bar';
@@ -40,7 +41,12 @@ export class BattlemapPlayerScreen {
   protected readonly viewBox = computed(() => {
     const map = this.map();
     const view = this.mirror.view();
-    return map && view ? viewBoxFor(viewRect(map, view, this.aspect())) : '';
+    return map && view ? viewBoxFor(viewRect(displayImage(map, this.mirror.rotation()), view, this.aspect())) : '';
+  });
+  /** Turns the map and its fog the way the DM turned it. */
+  protected readonly turn = computed(() => {
+    const map = this.map();
+    return map ? rotationTransform(map, this.mirror.rotation()) : '';
   });
   /** Soft fog edge and noise scale, relative to the map size so they look the same on any image. */
   protected readonly feather = computed(() => this.longestSide() * 0.008);

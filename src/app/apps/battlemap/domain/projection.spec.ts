@@ -10,6 +10,7 @@ const state: BattlemapState = {
       id: 'a',
       name: 'A',
       map: image,
+      rotation: 90,
       view: { zoom: 2, cx: 50, cy: 50 },
       rooms: [{ id: 'r', name: 'Secret vault', points: [{ x: 0, y: 0 }], revealed: true }],
       initiative: {
@@ -18,7 +19,15 @@ const state: BattlemapState = {
         shared: true,
       },
     },
-    { id: 'b', name: 'B', map: image, view: { zoom: 1, cx: 50, cy: 50 }, rooms: [], initiative: EMPTY_INITIATIVE },
+    {
+      id: 'b',
+      name: 'B',
+      map: image,
+      rotation: 0,
+      view: { zoom: 1, cx: 50, cy: 50 },
+      rooms: [],
+      initiative: EMPTY_INITIATIVE,
+    },
   ],
 };
 const hp = () => 7;
@@ -31,6 +40,7 @@ describe('battlemap player view', () => {
   it('shows the shared map without DM-only details', () => {
     const view = battlemapPlayerView(state, { mapId: 'a', linked: false }, hp);
     expect(view.image).toBe(image);
+    expect(view.rotation).toBe(90);
     expect(view.rooms).toEqual([{ id: 'r', points: [{ x: 0, y: 0 }], revealed: true }]);
     expect(view.initiative?.combatants[0]).toEqual({
       id: 'g',

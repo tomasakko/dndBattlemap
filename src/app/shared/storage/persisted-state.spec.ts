@@ -1,3 +1,4 @@
+import { bus } from '../sync/testing-channel';
 import { PersistedState, Schema, TextStore, fromSaved, toEnvelope } from './persisted-state';
 
 interface Counter {
@@ -99,5 +100,28 @@ describe('PersistedState', () => {
 
   it('returns null when nothing was saved', async () => {
     expect(await state.load()).toBeNull();
+  });
+
+  it('tells other windows when it saved, so they can load the new data', async () => {
+    const factory = bus();
+    const here = new PersistedState(schema, primary, fallback, factory);
+    const elsewhere = new PersistedState(schema, primary, fallback, factory);
+    let notices = 0;
+    elsewhere.onSavedElsewhere(() => notices++);
+    await here.save({ count: 4 });
+    expect(notices).toBe(1);
+    expect(await elsewhere.load()).toEqual({ count: 4 });
+  });
+
+  it('does not announce a save that failed', async () => {
+    const factory = bus();
+    const here = new PersistedState(schema, primary, fallback, factory);
+    const elsewhere = new PersistedState(schema, primary, fallback, factory);
+    let notices = 0;
+    elsewhere.onSavedElsewhere(() => notices++);
+    primary.failWrites = true;
+    fallback.failWrites = true;
+    await expect(here.save({ count: 5 })).rejects.toThrow();
+    expect(notices).toBe(0);
   });
 });

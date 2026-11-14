@@ -19,7 +19,13 @@ export interface MapImage {
   height: number;
 }
 
-/** Zoom factor (1 = whole map) and the map coordinate shown at the centre of the screen. */
+/** Clockwise quarter turns of a map, in degrees. */
+export type Rotation = 0 | 90 | 180 | 270;
+
+/**
+ * Zoom factor (1 = whole map) and the point shown at the centre of the screen, in the coordinates of the map
+ * as turned by its rotation (see `rotation.ts`).
+ */
 export interface View {
   zoom: number;
   cx: number;
@@ -54,6 +60,8 @@ export interface MapEntry {
   id: string;
   name: string;
   map: MapImage;
+  /** How the map is turned, for the DM and the players alike. Areas stay in the image's own coordinates. */
+  rotation: Rotation;
   rooms: Room[];
   /** What the players see of this map. */
   view: View;

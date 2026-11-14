@@ -40,6 +40,23 @@ export function parseStage(value: unknown): Stage | null {
 }
 
 /**
+ * Reads a saved stage state. Accepts a bare stage too, as saved before the state was kept whole.
+ * Returns undefined when the value isn't a stage at all.
+ */
+export function parseStageState(value: unknown): StageState | undefined {
+  const data = value as Partial<Record<keyof StageState, unknown>> | null;
+  if (data && typeof data === 'object' && 'current' in data) {
+    const current = parseStage(data.current);
+    return { current, beforeLink: current?.mode === 'linked' ? parseStage(data.beforeLink) : null };
+  }
+  if (value === null) {
+    return { current: null, beforeLink: null };
+  }
+  const current = parseStage(value);
+  return current ? { current, beforeLink: null } : undefined;
+}
+
+/**
  * The stage's history rule: a link remembers what was shown before it, so ending the link returns
  * the players there. Pure, so the rule can be tested on its own.
  */

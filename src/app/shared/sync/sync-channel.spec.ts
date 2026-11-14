@@ -1,27 +1,5 @@
-import { ChannelFactory, ChannelLike, SyncHost, SyncMirror } from './sync-channel';
-
-/** In-memory BroadcastChannel: delivers to every other channel with the same name, synchronously. */
-function bus(): ChannelFactory {
-  const channels: { name: string; channel: ChannelLike }[] = [];
-  return (name) => {
-    const channel: ChannelLike = {
-      onmessage: null,
-      postMessage: (message) => {
-        for (const other of channels) {
-          if (other.name === name && other.channel !== channel) {
-            other.channel.onmessage?.({ data: structuredClone(message) });
-          }
-        }
-      },
-      close: () => {
-        const index = channels.findIndex((c) => c.channel === channel);
-        if (index >= 0) channels.splice(index, 1);
-      },
-    };
-    channels.push({ name, channel });
-    return channel;
-  };
-}
+import { bus } from './testing-channel';
+import { SyncHost, SyncMirror } from './sync-channel';
 
 type Slices = { a: number; b: string };
 type Command = { type: 'ping' };
@@ -71,5 +49,43 @@ describe('SyncHost and SyncMirror', () => {
     mirror.send({ type: 'ping' });
     mirror.send({ type: 'other' } as unknown as Command);
     expect(commands).toEqual([{ type: 'ping' }]);
+  });
+
+  it('keeps an inactive host silent, and sends everything once it becomes active', () => {
+    const factory = bus();
+    let active = false;
+    const commands: Command[] = [];
+    const host = new SyncHost<Slices, Command>('x', 1, {
+      factory,
+      isActive: () => active,
+      isCommand: (value): value is Command => (value as Command)?.type === 'ping',
+      onCommand: (command) => commands.push(command),
+    });
+    const received: unknown[] = [];
+    const mirror = new SyncMirror<Slices, Command>('x', 1, ['a', 'b'], (key, value) => received.push([key, value]), factory);
+    host.publish('a', 1);
+    mirror.request();
+    mirror.send({ type: 'ping' });
+    expect(received).toEqual([]);
+    expect(commands).toEqual([]);
+
+    active = true;
+    host.resend();
+    expect(received).toEqual([['a', 1]]);
+  });
+
+  it('lets only the active one of two hosts answer a mirror', () => {
+    const factory = bus();
+    let first = true;
+    const a = new SyncHost<Slices>('x', 1, { factory, isActive: () => first });
+    const b = new SyncHost<Slices>('x', 1, { factory, isActive: () => !first });
+    a.publish('a', 1);
+    b.publish('a', 2);
+    const received = new Map<string, unknown>();
+    new SyncMirror<Slices>('x', 1, ['a'], (key, value) => received.set(key, value), factory);
+    expect(received.get('a')).toBe(1);
+    first = false;
+    b.resend();
+    expect(received.get('a')).toBe(2);
   });
 });

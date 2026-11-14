@@ -13,6 +13,7 @@ export class BattlemapMirror {
   );
 
   readonly image = this.sync.state.image;
+  readonly rotation = this.sync.state.rotation;
   readonly view = this.sync.state.view;
   readonly rooms = this.sync.state.rooms;
   readonly initiative = this.sync.state.initiative;

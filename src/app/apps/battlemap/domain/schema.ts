@@ -12,6 +12,7 @@ import {
   Room,
   View,
 } from './model';
+import { isRotation } from './rotation';
 import { fitView } from './viewport';
 
 /**
@@ -20,6 +21,7 @@ import { fitView } from './viewport';
  *   with a top-level initiative (for the open map), per-map `initiativeShared`, a `sharedId` and map icons.
  * - Version 1: `BattlemapState`. Initiative lives on each map, including whether players see it.
  *   What players see is no longer saved here (the suite's player stage owns that).
+ *   Maps saved before they could be turned have no `rotation` and load unturned.
  */
 export const BATTLEMAP_SCHEMA: Schema<BattlemapState> = {
   name: 'battlemap',
@@ -105,6 +107,7 @@ function validateEntry(saved: unknown): MapEntry {
     id: data.id,
     name: data.name,
     map,
+    rotation: isRotation(data.rotation) ? data.rotation : 0,
     rooms: validateRooms(data.rooms ?? []),
     view: validateView(data.view) ?? fitView(map),
     initiative: data.initiative === undefined ? EMPTY_INITIATIVE : validateInitiative(data.initiative),

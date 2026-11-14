@@ -1,4 +1,4 @@
-import { Stage, endLink, parseStage, presentStage } from './stage';
+import { Stage, endLink, parseStage, parseStageState, presentStage } from './stage';
 
 const world: Stage = { app: 'worldmap', mapId: null, mode: 'shared' };
 const battle: Stage = { app: 'battlemap', mapId: 'b1', mode: 'shared' };
@@ -32,5 +32,17 @@ describe('stage', () => {
     expect(parseStage({ app: 'battlemap', mapId: 3, mode: 'shared' })).toBeNull();
     expect(parseStage({ app: 'battlemap', mapId: null, mode: 'whatever' })).toBeNull();
     expect(parseStage(null)).toBeNull();
+  });
+
+  it('reads a saved stage state, including what a link returns to', () => {
+    const linked = presentStage({ current: world, beforeLink: null }, link);
+    expect(parseStageState(JSON.parse(JSON.stringify(linked)))).toEqual(linked);
+    expect(parseStageState({ current: battle, beforeLink: world })).toEqual({ current: battle, beforeLink: null });
+    expect(parseStageState(null)).toEqual({ current: null, beforeLink: null });
+  });
+
+  it('reads a bare stage saved by older versions', () => {
+    expect(parseStageState(battle)).toEqual({ current: battle, beforeLink: null });
+    expect(parseStageState({ app: 3 })).toBeUndefined();
   });
 });

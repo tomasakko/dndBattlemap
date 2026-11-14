@@ -20,13 +20,16 @@ const ambiencePref = booleanPref('dnd-worldmap-ambient-animated', true);
 
 /**
  * The Worldmap app's data, and the only copy of it. Saved in the browser (IndexedDB, falling back to
- * localStorage) in the same versioned format as project files.
+ * localStorage) in the same versioned format as project files. Changes saved by another DM window are
+ * loaded straight away, so every window holds the same data.
  */
 @Service()
 export class WorldmapStore {
   private readonly persisted = PersistedState.browser(WORLDMAP_SCHEMA, 'dnd-worldmap', 'dnd-worldmap');
   private readonly state = signal<WorldmapState>(EMPTY_WORLDMAP);
   private restorePromise?: Promise<void>;
+  /** Counts this window's own changes, so a reload that finishes after one doesn't undo it. */
+  private localChanges = 0;
 
   readonly snapshot = this.state.asReadonly();
   readonly maps = computed(() => this.state().maps);
@@ -40,6 +43,12 @@ export class WorldmapStore {
   readonly ambientAnimated = signal(ambiencePref.read());
   /** A marker to centre on and open, e.g. picked in the search bar. The DM screen handles and clears it. */
   readonly markerToFocus = signal<string | null>(null);
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      this.persisted.onSavedElsewhere(() => void this.loadSavedElsewhere());
+    }
+  }
 
   ensureRestored(): Promise<void> {
     this.restorePromise ??= this.restore();
@@ -132,6 +141,7 @@ export class WorldmapStore {
   }
 
   private commit(next: WorldmapState): void {
+    this.localChanges++;
     this.state.set(next);
     this.persisted.save(next).then(
       () => this.persistenceError.set(null),
@@ -140,6 +150,22 @@ export class WorldmapStore {
         this.persistenceError.set('The world maps could not be saved. They may be lost when you leave this page.');
       },
     );
+  }
+
+  /** Another DM window saved: take its data, unless this window has changed something since. */
+  private async loadSavedElsewhere(): Promise<void> {
+    if (!this.restored()) {
+      return;
+    }
+    const changes = this.localChanges;
+    try {
+      const saved = await this.persisted.load();
+      if (saved && changes === this.localChanges) {
+        this.state.set(saved);
+      }
+    } catch (error) {
+      console.error('Could not load world maps saved in another window', error);
+    }
   }
 
   private async restore(): Promise<void> {

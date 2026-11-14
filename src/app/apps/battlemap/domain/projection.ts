@@ -1,5 +1,5 @@
 import { PlayerCombatant, playerSafeCombatants } from './initiative';
-import type { BattlemapState, MapImage, Point, View } from './model';
+import type { BattlemapState, MapImage, Point, Rotation, View } from './model';
 
 /** An area as players get it: no DM-only name. */
 export interface PlayerRoom {
@@ -16,13 +16,21 @@ export interface PlayerInitiative {
 /** Everything the player screen receives, split so a pan doesn't resend the (large) image. */
 export interface BattlemapPlayerSlices {
   image: MapImage | null;
+  /** How the map is turned; `view` is in the turned map's coordinates. */
+  rotation: Rotation;
   view: View | null;
   rooms: PlayerRoom[];
   /** Null while players don't see the turn order. */
   initiative: PlayerInitiative | null;
 }
 
-export const EMPTY_PLAYER_SLICES: BattlemapPlayerSlices = { image: null, view: null, rooms: [], initiative: null };
+export const EMPTY_PLAYER_SLICES: BattlemapPlayerSlices = {
+  image: null,
+  rotation: 0,
+  view: null,
+  rooms: [],
+  initiative: null,
+};
 
 /** Which battlemap players see, if any: `mapId` null means the DM's open map. */
 export interface BattlemapShown {
@@ -50,6 +58,7 @@ export function battlemapPlayerView(
   }
   return {
     image: entry.map,
+    rotation: entry.rotation,
     view: entry.view,
     rooms: entry.rooms.map((room) => ({
       id: room.id,

@@ -1,3 +1,4 @@
+import { ChannelFactory, ChannelLike, browserChannel } from '../sync/sync-channel';
 import { IndexedDbStore, SaveQueue } from './indexed-db-store';
 
 /**
@@ -86,20 +87,47 @@ export class LocalStorageText implements TextStore {
   }
 }
 
-/** An app's saved state: IndexedDB first, localStorage when IndexedDB fails, both in the same versioned format. */
+/**
+ * An app's saved state: IndexedDB first, localStorage when IndexedDB fails, both in the same versioned format.
+ * Each save is announced to the app's other windows (see `onSavedElsewhere`), so they can load it.
+ */
 export class PersistedState<T> {
   private readonly saves = new SaveQueue();
   private pending?: { value: () => T; timer: ReturnType<typeof setTimeout> };
+  private channel?: ChannelLike | null;
+  private readonly savedElsewhere = new Set<() => void>();
 
   constructor(
     private readonly schema: Schema<T>,
     private readonly primary: TextStore,
     private readonly fallback: TextStore,
+    /** Carries "saved" notices between windows; none by default. */
+    private readonly channelFactory: ChannelFactory = () => null,
   ) {}
 
   /** IndexedDB database `databaseName`, falling back to localStorage key `localStorageKey`. */
   static browser<T>(schema: Schema<T>, databaseName: string, localStorageKey: string): PersistedState<T> {
-    return new PersistedState(schema, new IndexedDbStore(databaseName), new LocalStorageText(localStorageKey));
+    return new PersistedState(
+      schema,
+      new IndexedDbStore(databaseName),
+      new LocalStorageText(localStorageKey),
+      browserChannel,
+    );
+  }
+
+  /** Whether a `saveSoon` is still waiting to be written. */
+  get hasPendingSave(): boolean {
+    return !!this.pending;
+  }
+
+  /**
+   * Calls `listener` whenever another window of the app has saved this state, e.g. a second DM tab.
+   * `load()` then returns what it saved. Returns a function that stops listening.
+   */
+  onSavedElsewhere(listener: () => void): () => void {
+    this.openChannel();
+    this.savedElsewhere.add(listener);
+    return () => this.savedElsewhere.delete(listener);
   }
 
   /**
@@ -170,6 +198,11 @@ export class PersistedState<T> {
   }
 
   private async write(text: string): Promise<void> {
+    await this.writeToStore(text);
+    this.openChannel()?.postMessage({ kind: 'saved', schema: this.schema.name });
+  }
+
+  private async writeToStore(text: string): Promise<void> {
     if (this.primary.available) {
       try {
         await this.primary.write(text);
@@ -184,6 +217,21 @@ export class PersistedState<T> {
     } catch (fallbackError) {
       throw new Error(`Could not save ${this.schema.name} in IndexedDB or localStorage`, { cause: fallbackError });
     }
+  }
+
+  private openChannel(): ChannelLike | null {
+    if (this.channel === undefined) {
+      this.channel = this.channelFactory(`dnd-saved-${this.schema.name}`);
+      if (this.channel) {
+        this.channel.onmessage = (event) => {
+          const message = event.data as Partial<{ kind: string; schema: string }> | null;
+          if (message?.kind === 'saved' && message.schema === this.schema.name) {
+            this.savedElsewhere.forEach((listener) => listener());
+          }
+        };
+      }
+    }
+    return this.channel;
   }
 }
 

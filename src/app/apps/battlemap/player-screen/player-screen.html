@@ -30,10 +30,12 @@
         <image [attr.href]="fogTile(2)" [attr.width]="tileB()" [attr.height]="tileB()" />
       </pattern>
     </defs>
-    <image [attr.href]="m.url" x="0" y="0" [attr.width]="m.width" [attr.height]="m.height" />
-    <g mask="url(#fog-mask)">
-      <rect class="fog fog-a" fill="url(#fog-tile-a)" [attr.x]="-tileA()" [attr.y]="-tileA()" [attr.width]="m.width + tileA() * 2" [attr.height]="m.height + tileA() * 2" [style.--tile]="tileA()" />
-      <rect class="fog fog-b" fill="url(#fog-tile-b)" [attr.x]="-tileB()" [attr.y]="-tileB()" [attr.width]="m.width + tileB() * 2" [attr.height]="m.height + tileB() * 2" [style.--tile]="tileB()" />
+    <g [attr.transform]="turn() || null">
+      <image [attr.href]="m.url" x="0" y="0" [attr.width]="m.width" [attr.height]="m.height" />
+      <g mask="url(#fog-mask)">
+        <rect class="fog fog-a" fill="url(#fog-tile-a)" [attr.x]="-tileA()" [attr.y]="-tileA()" [attr.width]="m.width + tileA() * 2" [attr.height]="m.height + tileA() * 2" [style.--tile]="tileA()" />
+        <rect class="fog fog-b" fill="url(#fog-tile-b)" [attr.x]="-tileB()" [attr.y]="-tileB()" [attr.width]="m.width + tileB() * 2" [attr.height]="m.height + tileB() * 2" [style.--tile]="tileB()" />
+      </g>
     </g>
   </svg>
 } @else {

@@ -49,6 +49,17 @@ describe('battlemap saved data', () => {
     expect(state.players).toEqual([{ id: 'p', name: 'Fighter' }]);
   });
 
+  it('loads maps saved before they could be turned unturned, and keeps a saved turn', () => {
+    const state = fromSaved(BATTLEMAP_SCHEMA, {
+      maps: [
+        { id: 'a', name: 'A', map: image, rooms: [] },
+        { id: 'b', name: 'B', map: image, rooms: [], rotation: 270 },
+        { id: 'c', name: 'C', map: image, rooms: [], rotation: 45 },
+      ],
+    });
+    expect(state.maps.map((m) => m.rotation)).toEqual([0, 270, 0]);
+  });
+
   it('round-trips the current format', () => {
     const state = fromSaved(BATTLEMAP_SCHEMA, { maps: [{ id: 'a', name: 'A', map: image, rooms: [] }] });
     expect(fromSaved(BATTLEMAP_SCHEMA, JSON.parse(JSON.stringify(toEnvelope(BATTLEMAP_SCHEMA, state))))).toEqual(

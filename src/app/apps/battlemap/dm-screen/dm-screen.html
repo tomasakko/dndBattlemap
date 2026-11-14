@@ -17,18 +17,21 @@
         (pointerup)="onBoardPointerUp()"
         (pointercancel)="cancelDraft()"
       >
-        <image [attr.href]="m.url" x="0" y="0" [attr.width]="m.width" [attr.height]="m.height" />
+        <!-- The image and anything in its coordinates, turned; labels and the player view are drawn upright below. -->
+        <g [attr.transform]="turn() || null">
+          <image [attr.href]="m.url" x="0" y="0" [attr.width]="m.width" [attr.height]="m.height" />
 
-        @for (view of roomViews(); track view.room.id) {
-          <polygon
-            class="room"
-            [class.revealed]="view.room.revealed"
-            [class.highlight]="highlightedId() === view.room.id"
-            [style.--room-color]="view.color"
-            [attr.points]="view.points"
-            aria-hidden="true"
-          />
-        }
+          @for (view of roomViews(); track view.room.id) {
+            <polygon
+              class="room"
+              [class.revealed]="view.room.revealed"
+              [class.highlight]="highlightedId() === view.room.id"
+              [style.--room-color]="view.color"
+              [attr.points]="view.points"
+              aria-hidden="true"
+            />
+          }
+        </g>
 
         @for (view of roomViews(); track view.room.id) {
           <g
@@ -47,18 +50,21 @@
         }
 
         @if (playerRect(); as r) {
-          @if (view().zoom > 1 || r.w > m.width || r.h > m.height) {
-            <path class="dim" fill-rule="evenodd" [attr.d]="dimPath()" />
+          @if (dimPath(); as d) {
+            <path class="dim" fill-rule="evenodd" [attr.d]="d" />
           }
           <rect class="player-view" [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h" />
         }
 
-        @if (shapeDraft().length > 1) {
-          <polygon class="draft" [attr.points]="draftPoints()" />
-        }
-        @for (point of shapeDraft(); track $index) {
-          <circle class="handle" [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="handleRadius()" />
-        }
+        <!-- The area being drawn, in the image's coordinates like the areas. -->
+        <g [attr.transform]="turn() || null">
+          @if (shapeDraft().length > 1) {
+            <polygon class="draft" [attr.points]="draftPoints()" />
+          }
+          @for (point of shapeDraft(); track $index) {
+            <circle class="handle" [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="handleRadius()" />
+          }
+        </g>
         @if (draftActions(); as a) {
           <g class="draft-actions" [attr.transform]="'translate(' + a.x + ' ' + a.y + ') scale(' + a.size + ')'">
             <g
@@ -198,6 +204,24 @@
           (click)="toggleTool('view')"
         >
           <span class="icon" aria-hidden="true">open_with</span>
+        </button>
+        <button
+          type="button"
+          class="tool"
+          aria-label="Rotate map left"
+          title="Rotate the map a quarter turn anticlockwise, for you and the players"
+          (click)="rotate(-1)"
+        >
+          <span class="icon" aria-hidden="true">rotate_left</span>
+        </button>
+        <button
+          type="button"
+          class="tool"
+          aria-label="Rotate map right"
+          title="Rotate the map a quarter turn clockwise, for you and the players"
+          (click)="rotate(1)"
+        >
+          <span class="icon" aria-hidden="true">rotate_right</span>
         </button>
       </div>
     </div>

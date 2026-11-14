@@ -2,7 +2,7 @@ import type { BattlemapPlayerSlices } from '../domain/projection';
 
 export const BATTLEMAP_CHANNEL = 'dnd-battlemap';
 /** Bump when the slices or commands change shape. */
-export const BATTLEMAP_PROTOCOL = 2;
+export const BATTLEMAP_PROTOCOL = 3;
 
 export type BattlemapSlices = BattlemapPlayerSlices;
 

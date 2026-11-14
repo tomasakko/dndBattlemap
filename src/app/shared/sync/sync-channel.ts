@@ -7,6 +7,9 @@
  *
  * Every message carries a protocol version; windows running different versions of the app ignore each other
  * instead of misreading each other's data.
+ *
+ * Several host windows (e.g. two DM tabs) may be open. A host can be told whether it is the active one; an
+ * inactive host keeps its latest values but stays silent, so only one window ever answers the player screen.
  */
 
 /** The part of BroadcastChannel this needs, so tests can pass a fake. */
@@ -42,6 +45,7 @@ function readWire(data: unknown, protocol: number): Wire | null {
 export class SyncHost<S extends object, C = never> {
   private readonly latest = new Map<keyof S & string, unknown>();
   private readonly channel: ChannelLike | null;
+  private readonly isActive: () => boolean;
 
   constructor(
     name: string,
@@ -50,17 +54,21 @@ export class SyncHost<S extends object, C = never> {
       /** Checks a command from a mirror; anything it rejects is ignored. */
       isCommand?: (value: unknown) => value is C;
       onCommand?: (command: C) => void;
+      /** Whether this window speaks for the host; an inactive one sends nothing and ignores commands. Default: always. */
+      isActive?: () => boolean;
       factory?: ChannelFactory;
     } = {},
   ) {
+    this.isActive = options.isActive ?? (() => true);
     this.channel = (options.factory ?? browserChannel)(name);
     if (this.channel) {
       this.channel.onmessage = (event) => {
+        if (!this.isActive()) {
+          return;
+        }
         const message = readWire(event.data, protocol);
         if (message?.kind === 'request') {
-          for (const [key, value] of this.latest) {
-            this.post(key, value);
-          }
+          this.resend();
         } else if (message?.kind === 'command' && options.isCommand?.(message.command)) {
           options.onCommand?.(message.command);
         }
@@ -70,7 +78,18 @@ export class SyncHost<S extends object, C = never> {
 
   publish<K extends keyof S & string>(key: K, value: S[K]): void {
     this.latest.set(key, value);
-    this.post(key, value);
+    if (this.isActive()) {
+      this.post(key, value);
+    }
+  }
+
+  /** Sends every latest value again, e.g. when this window has just become the active one. */
+  resend(): void {
+    if (this.isActive()) {
+      for (const [key, value] of this.latest) {
+        this.post(key, value);
+      }
+    }
   }
 
   close(): void {

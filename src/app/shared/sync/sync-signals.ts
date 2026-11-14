@@ -1,4 +1,4 @@
-import { DestroyRef, Signal, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Signal, effect, inject, signal, untracked } from '@angular/core';
 import { ChannelFactory, SyncHost, SyncMirror } from './sync-channel';
 
 export type SignalSlices<S> = { readonly [K in keyof S]: Signal<S[K]> };
@@ -8,9 +8,21 @@ export type SignalSlices<S> = { readonly [K in keyof S]: Signal<S[K]> };
  * so no code path can change the state and forget to tell the player screen.
  * Call in an injection context.
  */
-export function publishSignals<S extends object>(host: SyncHost<S, unknown>, slices: SignalSlices<S>): void {
+export function publishSignals<S extends object>(
+  host: SyncHost<S, unknown>,
+  slices: SignalSlices<S>,
+  /** Whether this window is the active host (see `SyncHost`); everything is sent again when it becomes so. */
+  active?: Signal<boolean>,
+): void {
   for (const key of Object.keys(slices) as (keyof S & string)[]) {
     effect(() => host.publish(key, slices[key]()));
+  }
+  if (active) {
+    effect(() => {
+      if (active()) {
+        untracked(() => host.resend());
+      }
+    });
   }
 }
 
