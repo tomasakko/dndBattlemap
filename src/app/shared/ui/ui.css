@@ -205,9 +205,9 @@
  * Full-size controls for whole-panel screens (Characters): the same light fields and raised buttons
  * as .ui-panel-form, but at a readable size for long forms.
  */
-.ui-sheet-form input:not([type='radio']):not([type='checkbox']):not([type='range']),
-.ui-sheet-form select,
-.ui-sheet-form textarea {
+.ui-page-form input:not([type='radio']):not([type='checkbox']):not([type='range']),
+.ui-page-form select,
+.ui-page-form textarea {
   box-sizing: border-box;
   min-width: 0;
   padding: 3px 6px;
@@ -220,16 +220,16 @@
   font-size: 14px;
 }
 
-.ui-sheet-form textarea {
+.ui-page-form textarea {
   resize: vertical;
 }
 
-.ui-sheet-form input::placeholder,
-.ui-sheet-form textarea::placeholder {
+.ui-page-form input::placeholder,
+.ui-page-form textarea::placeholder {
   color: #8f8b8b;
 }
 
-.ui-sheet-form button:not(.character):not(.level) {
+.ui-page-form button:not(.character) {
   box-sizing: border-box;
   padding: 4px 10px;
   border: 1px solid rgb(45 45 45 / 49%);
@@ -242,29 +242,29 @@
   cursor: pointer;
 }
 
-.ui-sheet-form button:not(.character):not(.level):hover:not(:disabled) {
+.ui-page-form button:not(.character):hover:not(:disabled) {
   background: #ececec;
 }
 
-.ui-sheet-form button.primary {
+.ui-page-form button.primary {
   font-weight: bold;
 }
 
-.ui-sheet-form button.danger {
+.ui-page-form button.danger {
   color: #8a1c1c;
 }
 
-.ui-sheet-form button[aria-pressed='true'] {
+.ui-page-form button[aria-pressed='true'] {
   background: var(--color-highlight);
   color: var(--color-text);
 }
 
-.ui-sheet-form button:disabled {
+.ui-page-form button:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
-.ui-sheet-form :focus-visible {
+.ui-page-form :focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 1px;
 }

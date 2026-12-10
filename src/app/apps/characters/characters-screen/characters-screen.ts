@@ -5,17 +5,13 @@ import { map } from 'rxjs';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { Character, characterName, characterSummary } from '../domain/model';
 import { NewCharacter } from '../new-character/new-character';
-import type { CreatedCharacter } from '../new-character/new-character';
-import { SheetEditor } from '../sheet-editor/sheet-editor';
 import { StatblockPanel } from '../statblock-panel/statblock-panel';
 import { CharactersStore } from '../state/characters.store';
-
-type Filter = 'all' | 'sheet' | 'statblock';
 
 /** The Characters app: every character on the left, the selected one (or a new one) on the right. */
 @Component({
   selector: 'app-characters-screen',
-  imports: [NewCharacter, SheetEditor, StatblockPanel],
+  imports: [NewCharacter, StatblockPanel],
   templateUrl: './characters-screen.html',
   styleUrl: './characters-screen.css',
 })
@@ -38,20 +34,10 @@ export class CharactersScreen {
   protected readonly persistenceError = this.store.persistenceError;
 
   protected readonly query = signal('');
-  protected readonly filter = signal<Filter>('all');
-  protected readonly filters: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'sheet', label: 'Sheets' },
-    { id: 'statblock', label: 'Statblocks' },
-  ];
   protected readonly total = computed(() => this.store.characters().length);
   protected readonly list = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const kind = this.filter();
-    return this.store
-      .characters()
-      .filter((c) => kind === 'all' || c.kind === kind)
-      .filter((c) => !q || characterName(c).toLowerCase().includes(q));
+    return this.store.characters().filter((c) => !q || characterName(c).toLowerCase().includes(q));
   });
 
   protected readonly name = characterName;
@@ -67,19 +53,9 @@ export class CharactersScreen {
     void this.router.navigate(['/characters']);
   }
 
-  protected created(character: CreatedCharacter): void {
-    this.filter.set('all');
+  protected created(id: string): void {
     this.query.set('');
-    void this.router
-      .navigate(['/characters', character.id])
-      .then(() => this.justCreated.set(character.id));
-  }
-
-  protected duplicate(character: Character): void {
-    const id = this.store.duplicate(character.id);
-    if (id) {
-      this.select({ ...character, id });
-    }
+    void this.router.navigate(['/characters', id]).then(() => this.justCreated.set(id));
   }
 
   protected async remove(character: Character): Promise<void> {

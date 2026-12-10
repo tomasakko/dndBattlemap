@@ -1,27 +1,6 @@
 <h2>New character</h2>
-<p class="intro">Pick how you want to describe this character.</p>
 
 <div class="choices">
-  <form class="choice" (submit)="$event.preventDefault(); createSheet()">
-    <span class="icon big" aria-hidden="true">person</span>
-    <h3>Character sheet</h3>
-    <p>
-      The full sheet: class and level, abilities, saves, skills, hit points, attacks, features and
-      notes. For player characters and important NPCs.
-    </p>
-    <label>
-      Name
-      <input
-        type="text"
-        autocomplete="off"
-        placeholder="e.g. Elara Moonwhisper"
-        [value]="sheetName()"
-        (input)="sheetName.set(value($event))"
-      />
-    </label>
-    <button type="submit" class="primary">Create character sheet</button>
-  </form>
-
   <form class="choice" (submit)="$event.preventDefault(); createStatblock()">
     <span class="icon big" aria-hidden="true">skull</span>
     <h3>NPC / enemy statblock</h3>

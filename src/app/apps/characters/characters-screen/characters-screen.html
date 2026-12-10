@@ -1,4 +1,4 @@
-<div class="screen ui-sheet-form">
+<div class="screen ui-page-form">
   <aside class="list-pane" aria-label="Characters">
     <button
       type="button"
@@ -19,14 +19,6 @@
       (input)="setQuery($event)"
     />
 
-    <div class="filters" role="group" aria-label="Show">
-      @for (f of filters; track f.id) {
-        <button type="button" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
-          {{ f.label }}
-        </button>
-      }
-    </div>
-
     <ul class="characters">
       @for (character of list(); track character.id) {
         <li>
@@ -37,15 +29,10 @@
             [attr.aria-current]="character.id === selected()?.id ? 'true' : null"
             (click)="select(character)"
           >
-            <span class="icon" aria-hidden="true">{{
-              character.kind === 'sheet' ? 'person' : 'skull'
-            }}</span>
+            <span class="icon" aria-hidden="true">skull</span>
             <span class="text">
               <span class="name">{{ name(character) }}</span>
-              <span class="summary"
-                >{{ character.kind === 'sheet' ? 'Sheet' : 'Statblock' }} ·
-                {{ summary(character) }}</span
-              >
+              <span class="summary">{{ summary(character) }}</span>
             </span>
           </button>
         </li>
@@ -69,33 +56,19 @@
       <header class="detail-header">
         <div>
           <h2>{{ name(character) }}</h2>
-          <p class="kind">
-            {{
-              character.kind === 'sheet'
-                ? 'Character sheet · changes are saved as you type'
-                : 'NPC / enemy statblock'
-            }}
-          </p>
+          <p class="kind">NPC / enemy statblock</p>
         </div>
         <div class="actions">
-          <button type="button" (click)="duplicate(character)">
-            <span class="icon" aria-hidden="true">content_copy</span>
-            Duplicate
-          </button>
           <button type="button" class="danger" (click)="remove(character)">
             <span class="icon" aria-hidden="true">delete</span>
             Delete
           </button>
         </div>
       </header>
-      @if (character.kind === 'sheet') {
-        <app-sheet-editor [character]="character" />
-      } @else {
-        <app-statblock-panel
-          [character]="character"
-          [startEditing]="justCreated() === character.id"
-        />
-      }
+      <app-statblock-panel
+        [character]="character"
+        [startEditing]="justCreated() === character.id"
+      />
     } @else {
       @if (missing()) {
         <p class="error" role="alert">That character doesn't exist any more.</p>

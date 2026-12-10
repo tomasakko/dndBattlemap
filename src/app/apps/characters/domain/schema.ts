@@ -2,12 +2,10 @@ import { ABILITIES, MOVEMENTS } from '../../../shared/creatures/statblock';
 import type { Ability, Movement, StatEntry, Statblock } from '../../../shared/creatures/statblock';
 import type { Schema } from '../../../shared/storage/persisted-state';
 import type { Character, CharactersState } from './model';
-import { blankSheet, isSkill } from './sheet';
-import type { Attack, CharacterSheet, Skill, SkillLevel } from './sheet';
 
 /**
  * Saved Characters data.
- * - Version 1: `CharactersState`, a list of character sheets and statblocks.
+ * - Version 1: `CharactersState`, a list of NPC/enemy statblocks.
  */
 export const CHARACTERS_SCHEMA: Schema<CharactersState> = {
   name: 'characters',
@@ -22,72 +20,31 @@ function validateState(saved: unknown): CharactersState {
   if (!data || typeof data !== 'object' || !Array.isArray(data.characters)) {
     throw new Error('No characters in file');
   }
-  const characters = data.characters.map(validateCharacter);
+  const characters = data.characters
+    .map(validateCharacter)
+    .filter((c): c is Character => c !== null);
   if (new Set(characters.map((c) => c.id)).size !== characters.length) {
     throw new Error('Two characters have the same id');
   }
   return { characters };
 }
 
-function validateCharacter(saved: unknown): Character {
+/** Characters of a kind this version doesn't know are left out. */
+function validateCharacter(saved: unknown): Character | null {
   const data = saved as Partial<
-    Record<'id' | 'kind' | 'sheet' | 'statblock' | 'baseCreature', unknown>
+    Record<'id' | 'kind' | 'statblock' | 'baseCreature', unknown>
   > | null;
   if (!data || typeof data !== 'object' || typeof data.id !== 'string' || !data.id) {
     throw new Error('Invalid character data');
   }
-  if (data.kind === 'sheet') {
-    return { id: data.id, kind: 'sheet', sheet: validateSheet(data.sheet) };
+  if (data.kind !== 'statblock') {
+    return null;
   }
-  if (data.kind === 'statblock') {
-    return {
-      id: data.id,
-      kind: 'statblock',
-      statblock: validateStatblock(data.statblock),
-      ...(typeof data.baseCreature === 'string' ? { baseCreature: data.baseCreature } : {}),
-    };
-  }
-  throw new Error('Invalid character data');
-}
-
-export function validateSheet(saved: unknown): CharacterSheet {
-  const data = saved as Partial<Record<keyof CharacterSheet, unknown>> | null;
-  if (!data || typeof data !== 'object' || typeof data.name !== 'string') {
-    throw new Error('Invalid character sheet');
-  }
-  const base = blankSheet();
   return {
-    name: data.name,
-    playerName: text(data.playerName),
-    className: text(data.className),
-    level: Math.min(20, Math.max(1, Math.round(number(data.level, 1)))),
-    species: text(data.species),
-    background: text(data.background),
-    alignment: text(data.alignment),
-    experience: number(data.experience, 0),
-    abilities: abilities(data.abilities, base.abilities),
-    saves: Array.isArray(data.saves)
-      ? ABILITIES.filter((a) => (data.saves as unknown[]).includes(a))
-      : [],
-    skills: skills(data.skills),
-    armorClass: number(data.armorClass, base.armorClass),
-    speed: text(data.speed, base.speed),
-    initiativeBonus: number(data.initiativeBonus, 0),
-    maxHp: number(data.maxHp, base.maxHp),
-    currentHp: number(data.currentHp, number(data.maxHp, base.maxHp)),
-    tempHp: number(data.tempHp, 0),
-    hitDice: text(data.hitDice, base.hitDice),
-    attacks: list(data.attacks, attack),
-    features: list(data.features, entry),
-    proficiencies: text(data.proficiencies),
-    languages: text(data.languages),
-    equipment: text(data.equipment),
-    spells: text(data.spells),
-    personality: text(data.personality),
-    ideals: text(data.ideals),
-    bonds: text(data.bonds),
-    flaws: text(data.flaws),
-    notes: text(data.notes),
+    id: data.id,
+    kind: 'statblock',
+    statblock: validateStatblock(data.statblock),
+    ...(typeof data.baseCreature === 'string' ? { baseCreature: data.baseCreature } : {}),
   };
 }
 
@@ -132,19 +89,6 @@ function abilities(value: unknown, fallback: Record<Ability, number>): Record<Ab
   >;
 }
 
-function skills(value: unknown): Partial<Record<Skill, SkillLevel>> {
-  if (!value || typeof value !== 'object') {
-    return {};
-  }
-  const result: Partial<Record<Skill, SkillLevel>> = {};
-  for (const [skill, level] of Object.entries(value)) {
-    if (isSkill(skill) && (level === 1 || level === 2)) {
-      result[skill] = level;
-    }
-  }
-  return result;
-}
-
 function list<K extends string, T>(
   value: unknown,
   read: (item: Partial<Record<K, unknown>>) => T,
@@ -158,8 +102,4 @@ function list<K extends string, T>(
 
 function entry(item: Partial<Record<keyof StatEntry, unknown>>): StatEntry {
   return { name: text(item.name), description: text(item.description) };
-}
-
-function attack(item: Partial<Record<keyof Attack, unknown>>): Attack {
-  return { name: text(item.name), bonus: text(item.bonus), damage: text(item.damage) };
 }

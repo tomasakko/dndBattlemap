@@ -1,7 +1,7 @@
 # D&D Session Helper
 
 A suite of tools that helps Dungeon Masters run their sessions: a Worldmap, a Battlemap and Characters
-(character sheets and NPC/enemy statblocks), with a separate player screen.
+(NPC/enemy statblocks), with a separate player screen.
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.2.
 

@@ -1,16 +1,9 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { CreatureService } from '../../../shared/creatures/creature.service';
 import { blankStatblock } from '../../../shared/creatures/statblock-view/statblock-edits';
-import type { CharacterKind } from '../domain/model';
-import { blankSheet } from '../domain/sheet';
 import { CharactersStore } from '../state/characters.store';
 
-export interface CreatedCharacter {
-  id: string;
-  kind: CharacterKind;
-}
-
-/** Makes a new character: a full character sheet, or a statblock (blank or from the Monster Manual). */
+/** Makes a new NPC/enemy statblock, blank or copied from the Monster Manual. */
 @Component({
   selector: 'app-new-character',
   templateUrl: './new-character.html',
@@ -20,12 +13,12 @@ export class NewCharacter {
   private readonly store = inject(CharactersStore);
   private readonly creatures = inject(CreatureService);
 
-  readonly created = output<CreatedCharacter>();
+  /** The new character's id. */
+  readonly created = output<string>();
 
   protected readonly creatureList = this.creatures.types;
   protected readonly creaturesLoading = this.creatures.loading;
   protected readonly creaturesError = this.creatures.error;
-  protected readonly sheetName = signal('');
   protected readonly statblockName = signal('');
   protected readonly baseText = signal('');
   protected readonly base = computed(() => {
@@ -40,12 +33,6 @@ export class NewCharacter {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected createSheet(): void {
-    const id = this.store.createSheet(blankSheet(this.sheetName().trim()));
-    this.sheetName.set('');
-    this.created.emit({ id, kind: 'sheet' });
-  }
-
   protected createStatblock(): void {
     if (this.baseUnknown()) {
       return;
@@ -56,6 +43,6 @@ export class NewCharacter {
     const id = this.store.createStatblock(statblock, base?.id);
     this.statblockName.set('');
     this.baseText.set('');
-    this.created.emit({ id, kind: 'statblock' });
+    this.created.emit(id);
   }
 }
