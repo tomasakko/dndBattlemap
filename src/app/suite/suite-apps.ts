@@ -94,6 +94,9 @@ export const SUITE_APPS: readonly SuiteApp[] = [
     name: 'Characters',
     description: ' ',
     icon: 'person',
+    route: '/characters',
+    loadStorage: () => import('../apps/characters/suite/characters.storage').then((m) => m.charactersStorage),
+    loadSearch: () => import('../apps/characters/suite/characters.search').then((m) => m.charactersSearch),
   },
 ];
 

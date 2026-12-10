@@ -1,0 +1,70 @@
+<h2>New character</h2>
+<p class="intro">Pick how you want to describe this character.</p>
+
+<div class="choices">
+  <form class="choice" (submit)="$event.preventDefault(); createSheet()">
+    <span class="icon big" aria-hidden="true">person</span>
+    <h3>Character sheet</h3>
+    <p>
+      The full sheet: class and level, abilities, saves, skills, hit points, attacks, features and
+      notes. For player characters and important NPCs.
+    </p>
+    <label>
+      Name
+      <input
+        type="text"
+        autocomplete="off"
+        placeholder="e.g. Elara Moonwhisper"
+        [value]="sheetName()"
+        (input)="sheetName.set(value($event))"
+      />
+    </label>
+    <button type="submit" class="primary">Create character sheet</button>
+  </form>
+
+  <form class="choice" (submit)="$event.preventDefault(); createStatblock()">
+    <span class="icon big" aria-hidden="true">skull</span>
+    <h3>NPC / enemy statblock</h3>
+    <p>
+      The standard statblock, like in the Monster Manual. Start blank, or copy a creature and change
+      what you like.
+    </p>
+    <label>
+      Name
+      <input
+        type="text"
+        autocomplete="off"
+        placeholder="e.g. Grizzled bandit captain"
+        [value]="statblockName()"
+        (input)="statblockName.set(value($event))"
+      />
+    </label>
+    <label>
+      Start from a creature (optional)
+      <input
+        type="text"
+        autocomplete="off"
+        list="new-character-creatures"
+        [placeholder]="creaturesLoading() ? 'Loading Monster Manual…' : 'Search the Monster Manual'"
+        [value]="baseText()"
+        (input)="baseText.set(value($event))"
+      />
+      <datalist id="new-character-creatures">
+        @for (creature of creatureList(); track creature.id) {
+          <option [value]="creature.label"></option>
+        }
+      </datalist>
+    </label>
+    @if (baseUnknown()) {
+      <p class="error" role="alert">
+        No creature called "{{ baseText() }}". Pick one from the list, or leave it empty.
+      </p>
+    }
+    @if (creaturesError(); as message) {
+      <p class="error" role="alert">Monster Manual could not be loaded: {{ message }}</p>
+    }
+    <button type="submit" class="primary" [disabled]="baseUnknown()">
+      {{ base() ? 'Create from ' + base()!.label : 'Create blank statblock' }}
+    </button>
+  </form>
+</div>

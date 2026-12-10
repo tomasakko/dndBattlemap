@@ -4,13 +4,13 @@ import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.servic
 import type { Combatant } from '../domain/model';
 import { InitiativeService } from '../state/initiative.service';
 import type { Ability, Movement, Statblock } from '../../../shared/creatures/statblock';
-import type { EntryChange } from './statblock-entries/statblock-entries';
-import { StatblockDetails } from './statblock-details/statblock-details';
-import { StatblockEditor } from './statblock-editor/statblock-editor';
-import type { EntryKey, StatblockSection } from './statblock-editor/statblock-editor';
+import type { EntryChange } from '../../../shared/creatures/statblock-view/statblock-entries/statblock-entries';
+import { StatblockDetails } from '../../../shared/creatures/statblock-view/statblock-details/statblock-details';
+import { StatblockEditor } from '../../../shared/creatures/statblock-view/statblock-editor/statblock-editor';
+import type { EntryKey, StatblockSection } from '../../../shared/creatures/statblock-view/statblock-editor/statblock-editor';
+import { statblockEdits } from '../../../shared/creatures/statblock-view/statblock-edits';
+import type { StatblockNumberKey, StatblockTextKey } from '../../../shared/creatures/statblock-view/statblock-edits';
 
-type TextKey = 'name' | 'size' | 'type' | 'alignment' | 'armorNote' | 'hitDice' | 'skills' | 'senses' | 'languages';
-type NumberKey = 'armorClass' | 'hitPoints';
 
 @Component({
   selector: 'app-statblock-card',
@@ -81,40 +81,35 @@ export class StatblockCard {
     }
   }
 
-  protected setText(key: TextKey, value: string): void {
-    this.draft.update((d) => d && { ...d, [key]: value });
+  protected setText(key: StatblockTextKey, value: string): void {
+    this.edit((d) => statblockEdits.text(d, key, value));
   }
 
-  protected setNumber(key: NumberKey, value: string): void {
-    this.draft.update((d) => d && { ...d, [key]: Number(value) || 0 });
+  protected setNumber(key: StatblockNumberKey, value: string): void {
+    this.edit((d) => statblockEdits.number(d, key, value));
   }
 
   protected setSpeed(movement: Movement, value: string): void {
-    this.draft.update((d) => d && { ...d, speed: { ...d.speed, [movement]: value } });
+    this.edit((d) => statblockEdits.speed(d, movement, value));
   }
 
   protected setAbility(ability: Ability, value: string): void {
-    this.draft.update((d) => d && { ...d, abilities: { ...d.abilities, [ability]: Number(value) || 0 } });
+    this.edit((d) => statblockEdits.ability(d, ability, value));
   }
 
   protected setEntry(key: EntryKey, change: EntryChange): void {
-    this.draft.update(
-      (d) =>
-        d &&
-        {
-          ...d,
-          [key]: d[key].map((entry, index) =>
-            index === change.index ? { ...entry, [change.field]: change.value } : entry,
-          ),
-        },
-    );
+    this.edit((d) => statblockEdits.entry(d, key, change));
   }
 
   protected addEntry(key: EntryKey): void {
-    this.draft.update((d) => d && { ...d, [key]: [...d[key], { name: '', description: '' }] });
+    this.edit((d) => statblockEdits.addEntry(d, key));
   }
 
   protected removeEntry(key: EntryKey, index: number): void {
-    this.draft.update((d) => d && { ...d, [key]: d[key].filter((_, i) => i !== index) });
+    this.edit((d) => statblockEdits.removeEntry(d, key, index));
+  }
+
+  private edit(change: (draft: Statblock) => Statblock): void {
+    this.draft.update((d) => d && change(d));
   }
 }

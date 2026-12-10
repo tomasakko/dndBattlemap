@@ -22,5 +22,9 @@ export const routes: Routes = [
     path: 'worldmap',
     loadChildren: () => import('./apps/worldmap/worldmap.routes').then((m) => m.WORLDMAP_ROUTES),
   },
+  {
+    path: 'characters',
+    loadChildren: () => import('./apps/characters/characters.routes').then((m) => m.CHARACTERS_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];

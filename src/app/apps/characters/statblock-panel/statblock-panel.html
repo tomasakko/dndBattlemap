@@ -1,0 +1,33 @@
+<div class="statblock">
+  @if (draft(); as d) {
+    <app-statblock-editor
+      [stats]="d"
+      [sections]="sections"
+      (textChanged)="setText($event.key, $event.value)"
+      (numberChanged)="setNumber($event.key, $event.value)"
+      (speedChanged)="setSpeed($event.movement, $event.value)"
+      (abilityChanged)="setAbility($event.ability, $event.value)"
+      (entryChanged)="setEntry($event.key, $event.change)"
+      (entryAdded)="addEntry($event)"
+      (entryRemoved)="removeEntry($event.key, $event.index)"
+      (saved)="save()"
+      (cancelled)="cancel()"
+    />
+  } @else {
+    @let s = character().statblock;
+    <p class="subtitle">
+      {{ [s.size, s.type].join(' ').trim() || 'Size and type not set'
+      }}{{ s.alignment ? ', ' + s.alignment : '' }}
+      @if (base(); as b) {
+        <span class="based-on">· based on {{ b.label }}</span>
+      }
+    </p>
+    <app-statblock-details
+      [stats]="s"
+      [sections]="sections"
+      [customised]="!!base()"
+      (edit)="edit()"
+      (reset)="resetToBase()"
+    />
+  }
+</div>

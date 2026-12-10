@@ -1,0 +1,144 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* The list on the left, the selected character filling the rest of the panel. */
+.screen {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100%;
+  color: var(--color-text);
+}
+
+.list-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 12px;
+  border-right: 2px solid var(--color-bg);
+  overflow: hidden;
+}
+
+.new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+
+  button {
+    flex: 1;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+}
+
+.characters {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  .empty {
+    padding: 8px 4px;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+}
+
+.character {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(0 0 0 / 15%);
+  }
+
+  &.current {
+    background: var(--color-highlight);
+  }
+
+  .text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .name,
+  .summary {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .summary {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+}
+
+.detail {
+  min-width: 0;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+}
+
+.detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  h2 {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  .kind {
+    margin: 2px 0 0;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .actions button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .actions .icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.error {
+  margin: 0 0 12px;
+  color: #ffd0d0;
+}

@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+/* A statblock reads best as one column, like in the books. */
+.statblock {
+  max-width: 44rem;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-inset-panel);
+  font-size: 14px;
+}
+
+.subtitle {
+  margin: 0 0 4px;
+  font-style: italic;
+}
+
+.based-on {
+  font-style: normal;
+  opacity: 0.7;
+}

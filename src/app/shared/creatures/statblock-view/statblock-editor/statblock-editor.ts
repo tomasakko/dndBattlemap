@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
-import { ABILITIES, MOVEMENTS } from '../../../../shared/creatures/statblock';
-import type { Ability, Movement, Statblock } from '../../../../shared/creatures/statblock';
+import { ABILITIES, MOVEMENTS } from '../../statblock';
+import type { Ability, Movement, Statblock } from '../../statblock';
 import { StatblockEntries } from '../statblock-entries/statblock-entries';
 import type { EntryChange } from '../statblock-entries/statblock-entries';
 
